@@ -186,6 +186,19 @@ NODEP_CPP_PRODI=\
 # End Source File
 # Begin Source File
 
+SOURCE=.\ConfBackup_QY8.cpp
+
+!IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
+
+# PROP Exclude_From_Build 1
+
+!ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
+
+!ENDIF 
+
+# End Source File
+# Begin Source File
+
 SOURCE=.\ProdInf_QY8.cpp
 
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
@@ -729,6 +742,10 @@ SOURCE=.\Logger.h
 # Begin Source File
 
 SOURCE=.\newres.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\ConfBackup.h
 # End Source File
 # Begin Source File
 

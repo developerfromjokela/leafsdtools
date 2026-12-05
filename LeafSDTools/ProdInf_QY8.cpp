@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "ProdInf.h"
+#include "ConfBackup.h"
 #include "Flash.h"
 #include "Logger.h"
 #include "Display.h"
@@ -15,9 +16,9 @@ const DWORD CHECKSUM_OFFSET = 0x4310;
 const DWORD PRV1_SIZE = 0x80;
 
 const bool DRY_RUN = false;
-const int LABELS_COUNT = 4;
+const int LABELS_COUNT = 6;
 
-const char* prodLabels[] = {"DUMP TO SD", "RESTORE FROM SD", "DISABLE IMMO", "EXIT"};
+const char* prodLabels[] = {"DUMP TO SD", "RESTORE FROM SD", "DISABLE IMMO", "CONF BACKUP", "UNDO RESET", "EXIT"};
 
 void RenderProdMenuOptions() {
     int y = 20;
@@ -325,7 +326,7 @@ void RunProdInfMenu() {
                 LCDTouchEvent* touchEvt = WaitForTouch(INFINITE);
                 if (touchEvt != NULL) {
                     if (btn == -1) {
-                        btn = GetPressedProdButton(touchEvt->xCoord, touchEvt->yCoord, 780, 20, 180, 45, 20, LABELS_COUNT);
+                        btn = GetPressedProdButton(touchEvt->xCoord, touchEvt->yCoord, 780, 20, 180, 45, 15, LABELS_COUNT);
                         if (btn != -1 && NEW_NAV)
                             break;
                     }
@@ -346,6 +347,12 @@ void RunProdInfMenu() {
                     DisableProdImmo((BYTE*)serial, (BYTE*)productId);
                     break;
                 case 3:
+                    BackupConf((BYTE*)serial, (BYTE*)productId);
+                    break;
+                case 4:
+                    UndoReset((BYTE*)serial, (BYTE*)productId);
+                    break;
+                case 5:
                     quitAction = true;
                     break;
             }
@@ -356,4 +363,4 @@ void RunProdInfMenu() {
     }
     Sleep(500);
     WaitForScreenUntouch();
-}
+}
