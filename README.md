@@ -12,6 +12,7 @@ No hardware modifications are required.
 - [x] Retrieve SD Card pin
 - [x] Read&Write Product INF
 - [x] Disable IMMO handshake / SECURE screen
+- [x] Undo a factory reset: restore the vehicle configuration, NissanConnect included (QY8XXX)
 
 ## Using the program
 You'll need a full-size SD card (or micro-SD with an adapter), with at least (10 GB for versions older than 110, starting from 110, 600 MB is enough) of capacity.
@@ -52,6 +53,25 @@ TO EXIT THE PROGRAM:
 
 **NOTE FOR QY7XXX ONLY! Make sure your stock SD is locked before exiting update mode! Head Unit won't boot back if SD is unlocked.**
 
+
+## Undo a factory reset (QY8XXX)
+A factory reset from the diagnostic menu wipes the vehicle configuration (the CONF block in NAND). The unit then believes the car has no TCU, so the NissanConnect / CARWINGS menu is gone and Telema does not start. Camera, sonar, Bluetooth name and other items are reset as well. [CONF_ITEMS.md](CONF_ITEMS.md) lists every item.
+
+### Before a reset: CONF BACKUP
+`PRODUCT INF` > `CONF BACKUP` reads all 136 items through the firmware's `SYS_CNF_read` and saves them to `conf_<product id>_<serial>.txt` on the SD card. It is a small text file, one item per line. Make one while the unit still works and keep a copy somewhere else.
+
+### After a reset: UNDO RESET
+`PRODUCT INF` > `UNDO RESET` shows the items it would change and waits for a touch. No touch within 10 seconds cancels. It refuses on a unit that is not a QY8 Leaf or e-NV200.
+
+- **With a backup of this unit on the SD card**, it writes back every item that differs from the backup, so the unit ends up as it was. It checks first that the backup comes from the same model and that every item has the length this firmware expects. The IMMO check (item 0F) is never restored; use `DISABLE IMMO` for that.
+- **Without a backup**, it writes the values every configured Leaf shares. They were the same on 8 units (AZE0 and ZE1, EU, US and JP), and a reset breaks all of them: body shape, vehicle type, steering switch, HVAC, TCU (the NissanConnect gate), background, opening animation, drive type, the economy constants, antenna, the Bluetooth name (`MY LEAF`) and the empty app slots. An e-NV200 gets its own body shape and vehicle type. The audio region code (item 45) follows the unit's region, read from the first four digits of the Unit ID: 01 for EUR and JPN, 00 for US. The review screen shows the region it found, for example `Unit 1082: EUR`. If the prefix is unknown or does not fit the destination in item 02, item 45 is left as it is.
+- **What needs a backup.** The camera, sonar and guide-line settings (items 32, 33, 37, 39, 3A and 34), maintenance and vehicle settings (19, 1A), traffic sign recognition (2F), the audio amp type (3B) and the part number (87) belong to the single car. Item 33 needs calibration data. UNDO RESET leaves them alone without a backup and lists them on screen. A reset wipes them, and the only way back is a backup made on this unit before the reset, or a NAND backup. The other region items (02, 03, 46) are filled in by the reset from the unit's region code, so they are not touched.
+
+Each item is written through `SYS_CNF_write` and read back. The screen shows the id of every item that matched and a FAIL line for any that did not, and `leafsdtools.log` has the old and new value of each. The firmware updates the checksum, both copies of the block and the `CMPL` mark. Wait for the result line before you leave the screen or cut the power.
+
+To undo an UNDO RESET, rename the `conf_<product id>_<serial>_before.txt` it saved to the plain name (`conf_<product id>_<serial>.txt`) and run `UNDO RESET` again. Without an SD card in the unit it still works, but saves no `_before` file; the screen says so before you confirm.
+
+A backup from another unit of the same model is accepted if you rename it to this unit's file name. The screen then shows the other serial. The camera type, parking sensors and part number in it are that car's, so pick a donor with the same equipment, and use one only when your own backup is gone.
 
 ## Building
 See [BUILDING.md](BUILDING.md).
