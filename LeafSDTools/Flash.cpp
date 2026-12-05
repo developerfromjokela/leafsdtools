@@ -397,6 +397,21 @@ int GetProdSection(CHAR* modelName, BYTE* productId, BYTE* productId2, BYTE* ser
 	return 0;
 }
 
+int GetUnitIdPrefix(WORD* prefix) {
+	BYTE prodData[0x2D1];
+	ZeroMemory(&prodData, 0x2D1);
+	if (ReadSingleFlashBlock((NEW_NAV ? 2 : 5), 0x2D1, (BYTE*)prodData) != 0) {
+		LogError(L"GetUnitId: Reading PROD from flash failed", 1);
+		return 1;
+	}
+	// BCD at +0x140; the first two bytes are the four digit prefix.
+	BYTE a = prodData[0x140], b = prodData[0x141];
+	if ((a & 0x0F) > 9 || (a >> 4) > 9 || (b & 0x0F) > 9 || (b >> 4) > 9)
+		return 2;
+	*prefix = (WORD)((a >> 4) * 1000 + (a & 0x0F) * 100 + (b >> 4) * 10 + (b & 0x0F));
+	return 0;
+}
+
 int ReadFullSDPin(BYTE* pin) {
 	if (pin == NULL) {
 		LogError(L"ReadFullPin: invalid arg!", 3);
