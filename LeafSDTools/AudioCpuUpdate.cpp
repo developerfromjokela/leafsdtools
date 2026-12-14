@@ -404,8 +404,6 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
 
     CloseHandle(h);
 
-    Log("Audio CPU Update done!\r\n");
-
     free(bootImg);
     return onlyBootloader ? AUDUPD_BOOTLOADER_UPDATED : AUDUPD_OK;
 }
