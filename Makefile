@@ -32,6 +32,8 @@ SRCS := \
   $(SRCDIR)/Touch.cpp \
   $(SRCDIR)/UserSRAM.cpp \
   $(SRCDIR)/WriteNAND_QY8.cpp \
+  $(SRCDIR)/Utils.cpp \
+  $(SRCDIR)/AudioCpuUpdate.cpp \
   $(COMPAT)/cxx_stubs.cpp
 DEFS := -DQY8XXX -D_ARM_ -DARMV4I
 PE_FORMAT := pei-arm-wince-little
@@ -53,6 +55,8 @@ SRCS := \
   $(SRCDIR)/Touch.cpp \
   $(SRCDIR)/UserSRAM.cpp \
   $(SRCDIR)/WriteNAND.cpp \
+  $(SRCDIR)/Utils.cpp \
+  $(SRCDIR)/AudioCpuUpdate.cpp \
   $(COMPAT)/cxx_stubs.cpp
 DEFS := -DSHx -DSH4 -D_SH4_
 PE_FORMAT := pei-sh4-wince-little
