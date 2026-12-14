@@ -2,6 +2,7 @@
 
 #ifndef DISPLAY_DIRECTDRAW_H
 #define DISPLAY_DIRECTDRAW_H
+#include "Menu.h"
 
 // Common
 
@@ -38,6 +39,7 @@ void DrawChar(byte c, int x, int y, WORD color, int scale, WORD* pixels, bool tr
 int ClearArea(int x, int y, int w, int h);
 int RenderBtnText(int x, int y, const char* text, WORD color, int scale, WORD* pixels);
 int RenderButton(int x_right, int y_top, int w, int h, const char* text);
+int RenderMenuButton(int x_right, int y_top, int w, int h, const MenuButton* text);
 int RenderButtonWithState(int x_right, int y_top, int w, int h, const char* text, bool state);
 void ResetTextRenderer();
 

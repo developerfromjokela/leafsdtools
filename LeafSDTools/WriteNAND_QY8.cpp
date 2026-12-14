@@ -55,9 +55,10 @@ void RunWriteNAND(bool unattend) {
 	Sleep(50);
 	WaitForScreenUntouch();
 	Sleep(50);
-	PrintToScreen(2, "W r i t e   N A N D");
+	PrintToScreen(2, "Write NAND");
 	PrintToScreen(1, "\n\nWrite backup file to NAND.\n");
-	PrintToScreen(1, "!NOTE! Be careful, bad flash may render the device inoperable\n\n"); 
+	PrintToScreen(1, "!NOTE! Be careful, bad flash may render the device inoperable\n\n");
+	PrintToScreen(1, kInstructionText);
 	memset(flashBlocks, 0, sizeof(flashBlocks));
 	RenderFlashMenuOptions();
 	Sleep(50);

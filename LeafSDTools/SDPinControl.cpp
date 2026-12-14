@@ -41,7 +41,7 @@ void InitSDMainMenu(bool renderMenuOpts) {
 	Sleep(50);
 	WaitForScreenUntouch();
 	Sleep(50);
-	PrintToScreen(2, "S D   P I N");
+	PrintToScreen(2, "SD PIN");
 	PrintToScreen(1, "\n\nLock & unlock SD card protection.\n\n");
 	if (renderMenuOpts)
 		RenderSDMenuOptions();
@@ -148,8 +148,10 @@ void RunSDPinControlMenu() {
                 break;
             }
         }
-        InitSDMainMenu(false);
-		WaitForScreenUntouch();
+    	if (btn != 2) {
+    		InitSDMainMenu(false);
+    		WaitForScreenUntouch();
+    	}
         switch (btn) {
             case 0:
                 RunSDPinControl(false);
@@ -158,11 +160,8 @@ void RunSDPinControlMenu() {
 				RunSDPinControl(true);
 				break;
             case 2:
-                quitAction = true;
-                break;
+                WaitForScreenUntouch();
+        		return;
         }
     }
-
-    WaitForScreenUntouch();
-    return;
 }

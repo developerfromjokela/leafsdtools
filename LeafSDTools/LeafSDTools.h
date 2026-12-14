@@ -3,6 +3,12 @@
 
 #include <windows.h>
 
-#define TOOL_VERSION "111-beta"
+#define TOOL_VERSION "112-beta"
+#define SCREEN_HEIGHT 480
+#define MENU_RIGHT    780
+#define MENU_TOP      20
+#define BTN_W         180
+#define BTN_H         65
+#define BTN_GAP       10
 
 #endif // LEAFSDTOOLS_H

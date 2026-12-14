@@ -41,7 +41,7 @@ void InitUserSRAMMainMenu(bool renderMenuOpts) {
 	Sleep(50);
 	WaitForScreenUntouch();
 	Sleep(50);
-	PrintToScreen(2, "U s e r   D A T A");
+	PrintToScreen(2, "User DATA");
 	PrintToScreen(1, "\n\nRead + write SRAM and VFlash data.\n\n");
 	if (renderMenuOpts)
 		RenderSRAMMenuOptions();
@@ -304,9 +304,7 @@ void RunUserSRAM() {
         LogError(L"GetProdSection fail!", prodResult);
         PrintToScreen(1, "Could not read device section: %u\n", prodResult);
     } else {
-        bool quitAction = false;
-
-        while (!quitAction) {
+        while (TRUE) {
             RenderSRAMMenuOptions();
 
             int btn = -1;
@@ -323,8 +321,10 @@ void RunUserSRAM() {
                     break;
                 }
             }
-            InitUserSRAMMainMenu(false);
-			WaitForScreenUntouch();
+        	if (btn != 3) {
+        		InitUserSRAMMainMenu(false);
+        		WaitForScreenUntouch();
+        	}
             switch (btn) {
                 case 0:
                     DumpUserData((BYTE*)serial, (BYTE*)productId);
@@ -335,14 +335,11 @@ void RunUserSRAM() {
 				case 2:
 					RestoreSRAM((BYTE*)serial, (BYTE*)productId);
 					break;
-                case 3:
-                    quitAction = true;
-                    break;
+            	case 3:
+                    WaitForScreenUntouch();
+            		return;
             }
         }
-
-        WaitForScreenUntouch();
-        return;
     }
     Sleep(500);
     WaitForScreenUntouch();

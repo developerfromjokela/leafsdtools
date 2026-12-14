@@ -12,7 +12,7 @@ void RunReadNAND(BOOL unattend) {
 	Sleep(50);
 	WaitForScreenUntouch();
 	Sleep(50);
-	PrintToScreen(2, "R e a d   N A N D");
+	PrintToScreen(2, "Read NAND");
 	PrintToScreen(1, "\n\nTouch the screen to continue\nor wait 10 sec to return\n");
 	LogError(L"WaitForTouch!", 0);
 	LCDTouchEvent* evt = WaitForTouch(10000);

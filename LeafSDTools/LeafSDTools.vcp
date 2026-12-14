@@ -108,6 +108,55 @@ LINK32=link.exe
 # PROP Default_Filter ""
 # Begin Source File
 
+SOURCE=.\AudioCpuUpdate.cpp
+
+!IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
+
+DEP_CPP_AUDIO=\
+	".\AudioCpuUpdate.h"\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Flash.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\StdAfx.h"\
+	".\Touch.h"\
+	".\Utils.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
+	
+
+!ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
+
+DEP_CPP_AUDIO=\
+	".\AudioCpuUpdate.h"\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Flash.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\StdAfx.h"\
+	".\Touch.h"\
+	".\Utils.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
+	
+
+!ENDIF 
+
+# End Source File
+# Begin Source File
+
 SOURCE=.\ExitUpdateMode.cpp
 
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
@@ -117,17 +166,16 @@ DEP_CPP_EXITU=\
 	".\DisplayDirectDraw.h"\
 	".\ExitUpdateMode.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_EXITU=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -137,17 +185,16 @@ DEP_CPP_EXITU=\
 	".\DisplayDirectDraw.h"\
 	".\ExitUpdateMode.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_EXITU=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -164,12 +211,12 @@ DEP_CPP_PRODI=\
 	".\ProdInf.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	{$(INCLUDE)}"kfuncs.h"\
 	
 NODEP_CPP_PRODI=\
 	".\dkmacro.h"\
 	".\eBus.h"\
 	".\eddk.h"\
+	".\funcs.h"\
 	".\m.h"\
 	".\oolhelp.h"\
 	".\tstatus.h"\
@@ -187,6 +234,23 @@ NODEP_CPP_PRODI=\
 # Begin Source File
 
 SOURCE=.\ProdInf_QY8.cpp
+DEP_CPP_PRODIN=\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Flash.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\ProdInf.h"\
+	".\StdAfx.h"\
+	".\Touch.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
+	
 
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
 
@@ -208,18 +272,17 @@ DEP_CPP_READN=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\ReadNAND.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_READN=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -229,18 +292,17 @@ DEP_CPP_READN=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\ReadNAND.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_READN=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -257,18 +319,17 @@ DEP_CPP_SDPIN=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\SDPinControl.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_SDPIN=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -278,18 +339,17 @@ DEP_CPP_SDPIN=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\SDPinControl.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_SDPIN=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -306,18 +366,17 @@ DEP_CPP_USERS=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
 	".\UserSRAM.h"\
-	
-NODEP_CPP_USERS=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -327,18 +386,17 @@ DEP_CPP_USERS=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
 	".\UserSRAM.h"\
-	
-NODEP_CPP_USERS=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -378,6 +436,23 @@ NODEP_CPP_WRITE=\
 # Begin Source File
 
 SOURCE=.\WriteNAND_QY8.cpp
+DEP_CPP_WRITEN=\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Flash.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\StdAfx.h"\
+	".\Touch.h"\
+	".\WriteNAND.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
+	
 
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
 
@@ -426,16 +501,15 @@ DEP_CPP_DISPLA=\
 	".\DisplayDirectDraw.h"\
 	".\Font.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_DISPLA=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
@@ -458,16 +532,15 @@ DEP_CPP_FLASH=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_FLASH=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -477,16 +550,15 @@ DEP_CPP_FLASH=\
 	".\DisplayDirectDraw.h"\
 	".\Flash.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_FLASH=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -499,53 +571,57 @@ SOURCE=.\LeafSDTools.cpp
 !IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
 
 DEP_CPP_LEAFS=\
+	".\AudioCpuUpdate.h"\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\ExitUpdateMode.h"\
 	".\Flash.h"\
 	".\LeafSDTools.h"\
 	".\Logger.h"\
+	".\Menu.h"\
+	".\ProdInf.h"\
 	".\ReadNAND.h"\
 	".\SDPinControl.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
 	".\UserSRAM.h"\
+	".\Utils.h"\
 	".\WriteNAND.h"\
-	
-NODEP_CPP_LEAFS=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
 
 DEP_CPP_LEAFS=\
+	".\AudioCpuUpdate.h"\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\ExitUpdateMode.h"\
 	".\Flash.h"\
 	".\LeafSDTools.h"\
 	".\Logger.h"\
+	".\Menu.h"\
+	".\ProdInf.h"\
 	".\ReadNAND.h"\
 	".\SDPinControl.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
 	".\UserSRAM.h"\
+	".\Utils.h"\
 	".\WriteNAND.h"\
-	
-NODEP_CPP_LEAFS=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -572,16 +648,15 @@ DEP_CPP_LOGGE=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_LOGGE=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -590,16 +665,15 @@ DEP_CPP_LOGGE=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_LOGGE=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -615,16 +689,15 @@ DEP_CPP_STDAF=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_STDAF=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 # ADD CPP /Yc"stdafx.h"
 
@@ -634,16 +707,15 @@ DEP_CPP_STDAF=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
-	
-NODEP_CPP_STDAF=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -659,17 +731,16 @@ DEP_CPP_TOUCH=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
-	
-NODEP_CPP_TOUCH=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
@@ -678,17 +749,59 @@ DEP_CPP_TOUCH=\
 	".\Display.h"\
 	".\DisplayDirectDraw.h"\
 	".\Logger.h"\
+	".\Menu.h"\
 	".\StdAfx.h"\
 	".\Touch.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
-NODEP_CPP_TOUCH=\
-	".\dkmacro.h"\
-	".\eBus.h"\
-	".\eddk.h"\
-	".\funcs.h"\
-	".\m.h"\
-	".\oolhelp.h"\
-	".\tstatus.h"\
+
+!ENDIF 
+
+# End Source File
+# Begin Source File
+
+SOURCE=.\Utils.cpp
+
+!IF  "$(CFG)" == "LeafSDTools - Win32 (WCE SH4) Release"
+
+DEP_CPP_UTILS=\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\StdAfx.h"\
+	".\Utils.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
+	
+
+!ELSEIF  "$(CFG)" == "LeafSDTools - Win32 (WCE ARMV4I) Release"
+
+DEP_CPP_UTILS=\
+	".\Display.h"\
+	".\DisplayDirectDraw.h"\
+	".\Logger.h"\
+	".\Menu.h"\
+	".\StdAfx.h"\
+	".\Utils.h"\
+	{$(INCLUDE)}"CeBus.h"\
+	{$(INCLUDE)}"ceddk.h"\
+	{$(INCLUDE)}"ddkmacro.h"\
+	{$(INCLUDE)}"ntstatus.h"\
+	{$(INCLUDE)}"pkfuncs.h"\
+	{$(INCLUDE)}"pm.h"\
+	{$(INCLUDE)}"toolhelp.h"\
 	
 
 !ENDIF 
@@ -698,6 +811,10 @@ NODEP_CPP_TOUCH=\
 # Begin Group "Header Files"
 
 # PROP Default_Filter "h;hpp;hxx;hm;inl"
+# Begin Source File
+
+SOURCE=.\AudioCpuUpdate.h
+# End Source File
 # Begin Source File
 
 SOURCE=.\Display.h
@@ -725,6 +842,10 @@ SOURCE=.\LeafSDTools.h
 # Begin Source File
 
 SOURCE=.\Logger.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\Menu.h
 # End Source File
 # Begin Source File
 
@@ -757,6 +878,10 @@ SOURCE=.\Touch.h
 # Begin Source File
 
 SOURCE=.\UserSRAM.h
+# End Source File
+# Begin Source File
+
+SOURCE=.\Utils.h
 # End Source File
 # Begin Source File
 

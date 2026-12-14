@@ -51,7 +51,7 @@ void InitProdInfMainMenu(bool renderMenuOpts) {
     Sleep(50);
     WaitForScreenUntouch();
     Sleep(50);
-    PrintToScreen(2, "P R O D   I N F");
+    PrintToScreen(2, "PROD INF");
     PrintToScreen(1, "\n\nRead + write PROD1+2 section.\n\n");
     if (renderMenuOpts)
         RenderProdMenuOptions();
@@ -315,9 +315,7 @@ void RunProdInfMenu() {
         LogError(L"GetProdSection fail!", prodResult);
         PrintToScreen(1, "Could not read device section: %u\n", prodResult);
     } else {
-        bool quitAction = false;
-
-        while (!quitAction) {
+        while (TRUE) {
             RenderProdMenuOptions();
 
             int btn = -1;
@@ -333,8 +331,10 @@ void RunProdInfMenu() {
                     break;
                 }
             }
-            InitProdInfMainMenu(false);
-            WaitForScreenUntouch();
+            if (btn != 3) {
+                InitProdInfMainMenu(false);
+                WaitForScreenUntouch();
+            }
             switch (btn) {
                 case 0:
                     DumpProd((BYTE*)serial, (BYTE*)productId);
@@ -346,8 +346,8 @@ void RunProdInfMenu() {
                     DisableProdImmo((BYTE*)serial, (BYTE*)productId);
                     break;
                 case 3:
-                    quitAction = true;
-                    break;
+                    WaitForScreenUntouch();
+                    return;
             }
         }
 

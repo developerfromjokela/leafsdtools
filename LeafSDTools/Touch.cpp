@@ -61,8 +61,8 @@ LCDTouchEvent* WaitForTouch(DWORD timeout) {
 			);
 
 			if (success) {
-				SerialLog("Touch data: \r\n");
-				/*LogError(L"  X: ", qy8touch.x);
+				/*SerialLog("Touch data: \r\n");
+				LogError(L"  X: ", qy8touch.x);
 				LogError(L"  Y: ", 480-qy8touch.y);
 				LogError(L"  ID: ", qy8touch.touch_id);
 				LogError(L"  ST: ", qy8touch.status);

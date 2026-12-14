@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "LeafSDTools.h"
+#include "Utils.h"
 #include "Flash.h"
 #include "Touch.h"
 #include "ReadNAND.h"
@@ -8,55 +9,73 @@
 #include "SDPinControl.h"
 #include "ProdInf.h"
 #include "ExitUpdateMode.h"
+#include "AudioCpuUpdate.h"
 
-const char* labels[] = {"Read NAND", "Write NAND", "SRAM", "SD PIN", "PRODUCT INF", "EXIT UPDATE"};
+#ifdef QY8XXX
+const MenuButton* labels[] = {
+	new MenuButton(1, "Read NAND"),
+	new MenuButton(2, "Write NAND"),
+	new MenuButton(3, "SRAM"),
+	new MenuButton(5, "PRODUCT INF"),
+	new MenuButton(6, "EXIT UPDATE")
+};
+#else
+const MenuButton* labels[] = {
+	new MenuButton(1, "Read NAND"),
+	new MenuButton(2, "Write NAND"),
+	new MenuButton(3, "SRAM"),
+	new MenuButton(4, "SD PIN"),
+	new MenuButton(5, "PRODUCT INF"),
+	new MenuButton(7, "AUDIO CPU"),
+	new MenuButton(6, "EXIT UPDATE")
+};
+#endif
 
-char* wchar_to_ascii(const wchar_t* wchar_str) {
-    if (!wchar_str) return NULL;
+const int NUM_BUTTONS = sizeof(labels) / sizeof(labels[0]);
+const int BTN_ROWS = (SCREEN_HEIGHT - MENU_TOP + BTN_GAP) / (BTN_H + BTN_GAP);
 
-    // Get required buffer size (in bytes) for the converted string
-    int size_needed = WideCharToMultiByte(CP_ACP, 0, wchar_str, -1, NULL, 0, NULL, NULL);
-    if (size_needed == 0) return NULL; // Error handling
-
-    // Allocate buffer for char string
-    char* ascii_str = new char[size_needed];
-    if (!ascii_str) return NULL; // Check allocation failure
-
-    // Perform the conversion, replacing unmappable characters with '?'
-    WideCharToMultiByte(CP_ACP, 0, wchar_str, -1, ascii_str, size_needed, "?", NULL);
-
-    return ascii_str;
+void GetButtonPosition(int i, int* xRight, int* yTop) {
+	int col = i / BTN_ROWS;
+	int row = i % BTN_ROWS;
+	*xRight = MENU_RIGHT - col * (BTN_W + BTN_GAP);
+	*yTop = MENU_TOP + row * (BTN_H + BTN_GAP);
 }
 
 void RenderMenuOptions() {
-
-    int y = 20;
-
-    for (int i = 0; i < 6; i++) {
-        if (RenderButton(780, y, 180, 65, labels[i]) != 0) {
-            break;
-        }
-        y += 65 + 10; // Move down for next button
-    }
+	for (int i = 0; i < NUM_BUTTONS; i++) {
+		int xRight, yTop;
+		GetButtonPosition(i, &xRight, &yTop);
+		if (RenderMenuButton(xRight, yTop, BTN_W, BTN_H, labels[i]) != 0) {
+			break;
+		}
+	}
 }
 
-int GetPressedButton(int x, int y, int x_right, int y_top, int w, int h, int gap, int num_buttons) {
-    int button_x = x_right - w; // Top-left x (e.g., 800 - 150 = 650)
-    int button_y = y_top;
-
-    for (int i = 0; i < num_buttons; i++) {
-        // Check if (x, y) is within button bounds
-        if (x >= button_x && x < button_x + w &&
-            y >= button_y && y < button_y + h) {
-            return i; // Return button index (0 to 4)
-        }
-        button_y += h + gap; // Move to next button
-    }
-    return -1; // No button pressed
+int GetPressedButton(int x, int y) {
+	for (int i = 0; i < NUM_BUTTONS; i++) {
+		int xRight, yTop;
+		GetButtonPosition(i, &xRight, &yTop);
+		if (x >= xRight - BTN_W && x < xRight &&
+			y >= yTop && y < yTop + BTN_H) {
+			return i;
+		}
+	}
+	return -1;
 }
+
+int GetPressedButtonID(int x, int y) {
+	int index = GetPressedButton(x, y);
+	if (index < 0 || index >= NUM_BUTTONS) {
+		return -1;
+	}
+	return labels[index]->id;
+}
+
 
 void ClearMenuOptionArea() {
-	ClearArea(620, 75, 180, 480);
+	int cols = (NUM_BUTTONS + BTN_ROWS - 1) / BTN_ROWS;
+	int width = cols * BTN_W + (cols - 1) * BTN_GAP;
+	ClearArea(MENU_RIGHT - width, MENU_TOP, width, SCREEN_HEIGHT - MENU_TOP);
 }
 
 typedef int (WINAPI *LPCAPISetBootMode)(int param_1);
@@ -128,10 +147,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 			AdjustBoundaries(770);
 			Sleep(50);
 			// welcome banner
-			PrintToScreen(2, "L e a f   S D   T o o l ");
+			PrintToScreen(2, "Leaf SD Tools");
 			PrintToScreen(1, "\n\nVersion %s\n", TOOL_VERSION);
 
-			CHAR model[9] = {0}; // 8 characters from PROD + terminating NUL
+			CHAR model[9] = {0}; // 8 characters from PROD
 			BYTE serial[4] = {0};
 			BYTE productId[4] = {0};
 			BYTE productId2[4] = {0};
@@ -140,7 +159,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 			BYTE immoEnabled = 0;
 
 			if (!IsLoggingEnabled()) {
-				PrintToScreen(1, "Mounting SD..");
+				PrintToScreen(1, "Waiting for SD..");
 
 				if (InitLogFile(L"\\SystemSD\\leafsdtools.log") != 0) {
 					PrintToScreen(1, "FAIL\n");
@@ -197,7 +216,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 				LCDTouchEvent* touchEvt = WaitForTouch(INFINITE);
 				if (touchEvt != NULL) {
 					if (btn == -1) {
-						btn = GetPressedButton(touchEvt->xCoord, touchEvt->yCoord, 780, 20, 180, 65, 10, 6);
+						btn = GetPressedButtonID(touchEvt->xCoord, touchEvt->yCoord);
 						if (btn != -1 && NEW_NAV)
 							break;
 					}
@@ -209,23 +228,26 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 			}
 
 			switch (btn) {
-			case 0:
+			case 1:
 				RunReadNAND(false);
 				break;
-			case 1:
+			case 2:
 				RunWriteNAND(false);
 				break;
-			case 2:
+			case 3:
 				RunUserSRAM();
 				break;
-			case 3:
+			case 4:
 				RunSDPinControlMenu();
 				break;
-			case 4:
+			case 5:
 				RunProdInfMenu();
 				break;
-			case 5:
+			case 6:
 				RunExitUpdate();
+				break;
+			case 7:
+				RunAudioCpuMenu();
 				break;
 			default:
 				continue;

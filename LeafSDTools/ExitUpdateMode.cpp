@@ -14,7 +14,7 @@ void RunExitUpdate() {
 	WaitForScreenUntouch();
 	Sleep(50);
 
-	PrintToScreen(2, "E X I T   U P D A T E  M O D E");
+	PrintToScreen(2, "EXIT UPDATE MODE");
 	PrintToScreen(1, "\n\nYou can exit update mode if stock updater is unavailable.\n\nTouch the screen to continue\nor wait 10 sec to return\n");
 
 	LCDTouchEvent* evt = WaitForTouch(10000);
@@ -59,7 +59,7 @@ void RunExitUpdate() {
 	    DrawBackground(0x2de0);
 		AdjustTextPosition(0, 0);
 		Sleep(100);
-		PrintToScreen(4, "U   P   D   A   T   E    Q   U   I   T   !\n\n\n");
+		PrintToScreen(4, "UPDATE QUIT!\n\n\n");
 		PrintToScreen(1, "Please turn off power and re-insert your stock SD card!");
 		Sleep(100);
 

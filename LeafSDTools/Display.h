@@ -2,7 +2,7 @@
 
 #ifndef DISPLAY_H
 #define DISPLAY_H
-
+#include "Menu.h"
 // Common
 
 #define COLOR_WHITE      0xFFFF // RGB(255,255,255)
@@ -14,7 +14,6 @@
 #define LOG_PIXELS 0
 #define LOG_SURFACES 0
 // Function pointers
-
 
 typedef struct {
     DWORD size;              // Size of the structure (0x34)
@@ -88,6 +87,7 @@ void DrawChar(byte c, int x, int y, WORD color, int scale, WORD* pixels, bool tr
 int ClearArea(int x, int y, int w, int h);
 int RenderBtnText(int x, int y, const char* text, WORD color, int scale, WORD* pixels);
 int RenderButton(int x_right, int y_top, int w, int h, const char* text);
+int RenderMenuButton(int x_right, int y_top, int w, int h, const MenuButton* text);
 int RenderButtonWithState(int x_right, int y_top, int w, int h, const char* text, bool state);
 void ResetTextRenderer();
 

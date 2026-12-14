@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Flash.h"
+#include "Logger.h"
 
 
 /*
@@ -379,8 +380,11 @@ int GetProdSection(CHAR* modelName, BYTE* productId, BYTE* productId2, BYTE* ser
 	if (productId2 != NULL)
 		memcpy(productId2, ((BYTE*)prodData) + 0x30, 4);
 
-	if (modelName != NULL)
+	if (modelName != NULL) {
 		memcpy(modelName, ((BYTE*)prodData) + 0x40, 8);
+		// Terminate string
+		modelName[8] = '\0';
+	}
 
 	if (serial != NULL)
 		memcpy(serial, ((BYTE*)prodData) + 0x50, 4);

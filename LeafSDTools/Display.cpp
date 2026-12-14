@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Font.h"
+#include "Menu.h"
 
 /*
 	Handle Display&Drawing using GDI-Sub driver.
@@ -447,6 +448,9 @@ int RenderBtnText(int x, int y, const char* text, WORD color, int scale, WORD* p
     return 0;
 }
 
+int RenderMenuButton(int x_right, int y_top, int w, int h, const MenuButton* button) {
+    return RenderButton(x_right, y_top, w, h, button->label);
+}
 
 int RenderButton(int x_right, int y_top, int w, int h, const char* text) {
     // Lock surface once
@@ -611,35 +615,76 @@ void AdjustBoundaries(int x) {
 
 int RenderStringWithScale(const byte* str, int scale) {
     int origY = g_yPos;
+    if (scale < 1) scale = 1;
+
+    // break-word when rendering text
+    int cellWidth = (int)g_charWidth * scale;
+    int maxCols = (int)g_maxX - 1;
+    if (maxCols < 1) maxCols = 1;
+    bool wordWrapEnabled = (scale == 1);
+    bool atWordStart = true;
+
     while (*str) {
         if (*str == '\r') {
             g_xPos = 0;
+            atWordStart = true;
             str++;
             continue;
         }
         if (*str == '\n') {
             g_xPos = 0;
             g_yPos++;
-            if (g_yPos >= g_maxX) {
-                g_yPos = g_maxX - 1;
+            if (g_yPos >= g_maxY) {
+                g_yPos = g_maxY - 1;
                 ScrollScreen();
             }
+            atWordStart = true;
             str++;
             continue;
         }
 
-        int x = g_xPos * g_charWidth + g_offsetX;
-        int y = g_yPos * g_charHeight + g_offsetY;
+        // Only wrap whole words when scale == 1
+        if (wordWrapEnabled && *str != ' ' && atWordStart) {
+            int wordLen = 0;
+            const byte* p = str;
+            while (*p && *p != ' ' && *p != '\n' && *p != '\r') {
+                wordLen++;
+                p++;
+            }
+
+            int remainingCols = maxCols - (int)g_xPos;
+            if (wordLen > remainingCols && wordLen <= maxCols && g_xPos > 0) {
+                g_xPos = 0;
+                g_yPos++;
+                if (g_yPos >= g_maxY) {
+                    g_yPos = g_maxY - 1;
+                    ScrollScreen();
+                }
+            }
+        }
+
+        // Skip leading spaces when wrapping onto a fresh line (scale == 1 only)
+        if (wordWrapEnabled && *str == ' ' && g_xPos == 0) {
+            atWordStart = true;
+            str++;
+            continue;
+        }
+
+        int x = (int)g_xPos * cellWidth + (int)g_offsetX;
+        int y = (int)g_yPos * (int)g_charHeight + (int)g_offsetY;
         RenderChar(*str, x, y, 0xFFFF, scale, (scale > 1));
 
+        atWordStart = (*str == ' ');
+
         g_xPos++;
-        if (g_xPos >= g_maxX - 1) {
+        if ((int)g_xPos >= maxCols) {
             g_xPos = 0;
             g_yPos++;
             if (g_yPos >= g_maxY) {
                 g_yPos = g_maxY - 1;
                 ScrollScreen();
             }
+            atWordStart = true;
         }
         str++;
     }
