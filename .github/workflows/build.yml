@@ -49,10 +49,13 @@ jobs:
       - name: Install Python
         run: apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates
 
-      - name: Fetch pinned upstream release image
-        run: python3 ci/fetch-base-image.py
+      - name: Make build dir
+        run: mkdir build
 
-      - name: Build card image
+      - name: Build disk image
+        run: python3 ci/build-card-image.py ci/QY8.nb0 ci/QY7.nb0 build/LeafSDTools-base.img
+
+      - name: Make card image
         run: make card-image BASE_IMAGE=build/LeafSDTools-base.img
 
       - uses: actions/upload-artifact@v7
