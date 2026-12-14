@@ -14,7 +14,7 @@ No hardware modifications are required.
 - [x] Disable IMMO handshake / SECURE screen
 
 ## Using the program
-You'll need a full-size SD card (or micro-SD with an adapter), with at least (10 GB for versions older than 110, starting from 110, 600 MB is enough) of capacity.
+You'll need a full-size SD card (or micro-SD with an adapter), with at least ~10 GB for versions~ **(starting from version 110, 1GB is enough)** of capacity.
 Download latest disk image release of LEAF SD tools and write it to the SD with tools like:
 - LeafSDTools Companion Restore function ([github.com/developerfromjokela/leafsdtools_companion](https://github.com/developerfromjokela/leafsdtools_companion))
 - balenaEtcher
@@ -25,7 +25,8 @@ Download latest disk image release of LEAF SD tools and write it to the SD with 
 Launching the program happens from diagnostic menu of Head Unit.
 Have your SD card flashed with latest disk image available in releases.
 
-Supported Head Unit models: QY7XXX (CarWings), QY8XXX (NissanConnect)
+Supported Head Unit models: QY7XXX (CARWINGS), QY8XXX (NissanConnect)
+
 ### GUIDE FOR QY7XXX
 1. With the head unit fully booted, enter the map view.
 2. Turn off media
@@ -50,7 +51,7 @@ TO EXIT THE PROGRAM:
 2. Confirm the exit
 3. Once green screen appears, remove the SD and insert your stock card in. Turn off and back on, you'll boot back to the OS.
 
-**NOTE FOR QY7XXX ONLY! Make sure your stock SD is locked before exiting update mode! Head Unit won't boot back if SD is unlocked.**
+**NOTE FOR QY7XXX ONLY! If you do unlock your Map SD, make sure it is locked before exiting update mode! Head Unit won't boot back if SD is unlocked. If you still managed to do that, follow this guide: https://github.com/developerfromjokela/leafsdtools/wiki/Booting-LeafSDTools-without-working-SD-card-(test-mode-pin,-QY7XXX)**
 
 
 ## Building
