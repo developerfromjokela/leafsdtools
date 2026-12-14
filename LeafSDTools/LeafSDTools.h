@@ -3,7 +3,7 @@
 
 #include <windows.h>
 
-#define TOOL_VERSION "112-beta"
+#define TOOL_VERSION "113-beta"
 #define SCREEN_HEIGHT 480
 #define MENU_RIGHT    780
 #define MENU_TOP      20
