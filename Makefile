@@ -128,6 +128,7 @@ card-image:
 	$(MAKE) TARGET=sh4 check
 	$(PYTHON) ci/make-card-image.py "$(BASE_IMAGE)" "$(ARM_EXE)" \
 	  "$(CARD_IMAGE)" --sh4-exe "$(SH4_EXE)"
-	sha256sum "$(CARD_IMAGE)" > "$(CARD_IMAGE).sha256"
+	cd "$(dir $(CARD_IMAGE))" && sha256sum "$(notdir $(CARD_IMAGE))" > "$(notdir $(CARD_IMAGE)).sha256"
 	gzip -n -9 -c "$(CARD_IMAGE)" > "$(CARD_IMAGE).gz"
+	cd "$(dir $(CARD_IMAGE))" && sha256sum "$(notdir $(CARD_IMAGE)).gz" >> "$(notdir $(CARD_IMAGE)).sha256"
 	cat "$(CARD_IMAGE).sha256"

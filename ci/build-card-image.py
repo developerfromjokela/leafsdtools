@@ -21,6 +21,12 @@ SH4_BANK_SIZE = 0xA00000
 SH4_HEADER = 0x200
 ARM_EXCLUDED = {0x30, 0x34, 0x38, 0x3C, 0x84, 0x88, 0x8C}
 
+VER_OFFSET = 0x6000000
+VER_INFO = b'QSD-302-100\r\nQSD-357-101\r\n02-149990-00\r\nSDC16-EVEUR\r\n14-06\r\n470516001006'
+
+MPUP_OFFSET = 0x18700C00
+MPUP_DATA = bytes.fromhex("4D 50 55 50 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 50 50 55 50")
+
 # FAT Info
 FAT1_PARAMS = dict(oem=b"mkfs.fat", spc=1, reserved=32, nfats=2, media=0xF8,
                    spt=63, heads=255, drive=0x80, volume_id=0x39B79BCF,
@@ -233,6 +239,14 @@ def build(arm_path, sh4_path, out_path, verify=True):
             out.write(sh4_slot)
         t1 = format_fat32(out, fat1_off, fat1_sectors, fat1_lba, FAT1_PARAMS)
         t2 = format_fat32(out, fat2_off, fat2_sectors, fat2_lba, FAT2_PARAMS)
+        out.seek(VER_OFFSET)
+        out.write(VER_INFO)
+        out.seek(MPUP_OFFSET)
+        out.write(b'\x00'*1024)
+        out.seek(MPUP_OFFSET)
+        out.write(MPUP_DATA)
+        out.seek(MPUP_OFFSET+512)
+        out.write(MPUP_DATA)
 
     print("ARM slot @0x%08x: ROM length 0x%x" % (ARM_OFFSET, len(arm_img)))
     for off in SH4_BANK_SLOTS:
