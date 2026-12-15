@@ -21,6 +21,7 @@ CROSS ?= arm-mingw32ce-
 # configuration in the .vcp and belong to the SH4 build.
 SRCS := \
   $(SRCDIR)/LeafSDTools.cpp \
+  $(SRCDIR)/ConfBackup_QY8.cpp \
   $(SRCDIR)/DisplayDirectDraw.cpp \
   $(SRCDIR)/ExitUpdateMode.cpp \
   $(SRCDIR)/Flash.cpp \
