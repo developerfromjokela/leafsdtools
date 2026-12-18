@@ -248,7 +248,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 				RunSDPinControlMenu();
 				break;
 			case 5:
-				RunProdInfMenu();
+				RunProdInfMenu(false);
 				break;
 			case 6:
 				RunExitUpdate();
