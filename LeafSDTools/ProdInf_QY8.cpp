@@ -300,7 +300,7 @@ void WriteProd(BYTE* serial, BYTE* productId) {
     WaitForScreenUntouch();
 }
 
-void RunProdInfMenu() {
+void RunProdInfMenu(bool unattendWrite) {
     InitProdInfMainMenu(true);
     if (!NEW_NAV) {
         PrintToScreen(1, "QY8 version!!\n");
@@ -316,6 +316,9 @@ void RunProdInfMenu() {
         LogError(L"GetProdSection fail!", prodResult);
         PrintToScreen(1, "Could not read device section: %u\n", prodResult);
     } else {
+        if (unattendWrite) {
+            WriteProd((BYTE*)serial, (BYTE*)productId);
+        }
         while (TRUE) {
             RenderProdMenuOptions();
 

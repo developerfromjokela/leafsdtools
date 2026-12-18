@@ -210,6 +210,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 				RunWriteNAND(true);
 			}
 
+			dmpAttrib = GetFileAttributes(L"\\SystemSD\\writeprod.txt");
+			dumpNandExists = (dmpAttrib != INVALID_FILE_ATTRIBUTES && !(dmpAttrib & FILE_ATTRIBUTE_DIRECTORY));
+
+			if (dumpNandExists) {
+				RunProdInfMenu(true);
+			}
+
 			RenderMenuOptions();
 			int btn = -1;
 			while (TRUE) {

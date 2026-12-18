@@ -540,7 +540,7 @@ void WriteProd(BYTE* serial, BYTE* productId) {
 }
 
 
-void RunProdInfMenu() {
+void RunProdInfMenu(bool unattendWrite) {
     InitProdInfMainMenu(true);
 	if (NEW_NAV) {
 		PrintToScreen(1, "Sorry, this functionality is not yet working for QY8XXX!\n");
@@ -556,6 +556,9 @@ void RunProdInfMenu() {
         LogError(L"GetProdSection fail!", prodResult);
         PrintToScreen(1, "Could not read device section: %u\n", prodResult);
     } else {
+    	if (unattendWrite) {
+    		WriteProd((BYTE*)serial, (BYTE*)productId);
+    	}
         while (TRUE) {
             RenderProdMenuOptions();
 
