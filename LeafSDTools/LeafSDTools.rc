@@ -2,3 +2,10 @@
 //
 #include "resource.h"
 
+
+/////////////////////////////////////////////////////////////////////////////
+// RCDATA
+//
+// DFHei-Nissan-P the font of the stock head unit firmware.
+
+IDR_FONT_TTF            RCDATA  DISCARDABLE     "res/DFHei-Nissan-P.ttf"

@@ -35,6 +35,9 @@ SRCS := \
   $(SRCDIR)/WriteNAND_QY8.cpp \
   $(SRCDIR)/Utils.cpp \
   $(SRCDIR)/AudioCpuUpdate.cpp \
+  $(SRCDIR)/FontFile.cpp \
+  $(SRCDIR)/FontText.cpp \
+  $(SRCDIR)/GdiFont.cpp \
   $(COMPAT)/cxx_stubs.cpp
 DEFS := -DQY8XXX -D_ARM_ -DARMV4I
 PE_FORMAT := pei-arm-wince-little
@@ -58,6 +61,9 @@ SRCS := \
   $(SRCDIR)/WriteNAND.cpp \
   $(SRCDIR)/Utils.cpp \
   $(SRCDIR)/AudioCpuUpdate.cpp \
+  $(SRCDIR)/FontFile.cpp \
+  $(SRCDIR)/FontText.cpp \
+  $(SRCDIR)/GdisFont.cpp \
   $(COMPAT)/cxx_stubs.cpp
 DEFS := -DSHx -DSH4 -D_SH4_
 PE_FORMAT := pei-sh4-wince-little
@@ -69,10 +75,14 @@ $(error TARGET must be arm or sh4)
 endif
 
 CXX     := $(CROSS)g++
+WINDRES := $(CROSS)windres
 DLLTOOL := $(CROSS)dlltool
 OBJDUMP := $(CROSS)objdump
 
 OBJS := $(patsubst %.cpp,$(BUILD)/%.o,$(SRCS))
+# Resources: the built-in TrueType font (LeafSDTools.rc, res/).
+RES  := $(BUILD)/LeafSDTools.res.o
+OBJS += $(RES)
 
 DEFS += -DUNICODE -D_UNICODE -D_WIN32_WCE=0x500 -DWINCE -DNDEBUG
 
@@ -96,6 +106,10 @@ endif
 $(BUILD)/%.o: %.cpp
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+$(RES): $(SRCDIR)/LeafSDTools.rc $(SRCDIR)/resource.h $(wildcard $(SRCDIR)/res/*)
+	@mkdir -p $(dir $@)
+	$(WINDRES) -I$(SRCDIR) $< -O coff -o $@
 
 $(OUT): $(OBJS) $(DDRAW)
 	$(CXX) $(LDFLAGS) $(OBJS) -o $@ $(LDLIBS)

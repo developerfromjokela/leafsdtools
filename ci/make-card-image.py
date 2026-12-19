@@ -49,6 +49,7 @@ def parse_pe(exe):
     vbase = u32(exe, opt + 28)
     module_size = u32(exe, opt + 56)
     import_rva, import_size = struct.unpack_from("<II", exe, opt + 104)
+    resource_dir = struct.unpack_from("<II", exe, opt + 112)
     table = opt + opt_size
     sections = []
     for index in range(count):
@@ -100,7 +101,8 @@ def parse_pe(exe):
                 end = exe.index(b"\0", hint + 2)
                 symbols.append(("name", exe[hint + 2:end].decode("ascii")))
             imports.append((dll, symbols))
-    return sections, entry, vbase, module_size, import_rva, import_size, imports
+    return (sections, entry, vbase, module_size, import_rva, import_size,
+            imports, resource_dir)
 
 
 def rom_modules(img, toc, count):
@@ -198,7 +200,8 @@ def patch_slot(slot, exe):
     modules = rom_modules(img, toc, count)
     if "prgupdate.exe" not in modules:
         raise ValueError("PRGUpdate.exe not present in ARM ROM TOC")
-    sections, entry, vbase, module_size, imp_rva, imp_size, imports = parse_pe(exe)
+    (sections, entry, vbase, module_size, imp_rva, imp_size, imports,
+     resource_dir) = parse_pe(exe)
     check_imports(img, modules, imports)
     target, old_e32, old_sections = modules["prgupdate.exe"]
     old_load = u32(img, target + 0x1C)
@@ -248,6 +251,8 @@ def patch_slot(slot, exe):
     struct.pack_into("<III", img, e32 + 0x10, 0x10000, module_size, 0)
     struct.pack_into("<I", img, e32 + 0x20, u32(img, old_e32 + 0x20))
     struct.pack_into("<II", img, e32 + 0x2C, imp_rva, imp_size)
+    # e32_unit[RES]: needed for FindResource (the built-in font)
+    struct.pack_into("<II", img, e32 + 0x34, *resource_dir)
     struct.pack_into("<H", img, e32 + 0x6C, 9)
     struct.pack_into("<I", img, target + 0x0C, len(exe))
     struct.pack_into("<III", img, target + 0x14,
@@ -342,7 +347,8 @@ def patch_sh4_slot(slot, exe):
     pe = u32(exe, 0x3C)
     if u16(exe, pe + 4) != 0x01A6:
         raise ValueError("SH-4 slot requires a Windows CE SH-4 executable")
-    sections, entry, vbase, module_size, imp_rva, imp_size, _ = parse_pe(exe)
+    (sections, entry, vbase, module_size, imp_rva, imp_size, _,
+     resource_dir) = parse_pe(exe)
     old_entry, old_e32, module_index, old_load = target
     for section in sections:
         if section["psize"] > section["vsize"]:
@@ -389,6 +395,8 @@ def patch_sh4_slot(slot, exe):
     struct.pack_into("<III", e32_data, 0x10, 0x10000, module_size, 0)
     struct.pack_into("<I", e32_data, 0x20, u32(img, old_e32 + 0x20))
     struct.pack_into("<II", e32_data, 0x2C, imp_rva, imp_size)
+    # e32_unit[RES]: needed for FindResource (the built-in font)
+    struct.pack_into("<II", e32_data, 0x34, *resource_dir)
     struct.pack_into("<H", e32_data, 0x6C, 9)
     img[e32:e32 + 0x74] = e32_data
     struct.pack_into("<I", img, old_entry + 0x0C, len(exe))

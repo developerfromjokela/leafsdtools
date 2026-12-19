@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Font.h"
 #include "Menu.h"
+#include "FontText.h"
 
 /*
 	Handle Display&Drawing using GDI-Sub driver.
@@ -330,6 +331,9 @@ int InitGraphic() {
 				}
 			 }
     }*/
+
+    // TrueType text through the GDIS font engine; falls back to Font.h.
+    FT_Init();
     return 0;
 }
 
@@ -345,6 +349,7 @@ void ResetTextRenderer() {
 }
 
 int DestroySurfaces() {
+    FT_Shutdown();
     GdisDestroySurface_t GdisDestroySurface = (GdisDestroySurface_t)((g_GDISAPI << 8 | 4) * -2 + -0x1ff);
     if (!GdisDestroySurface) {
         LogError(L"GdisDestroySurface function not found", 0);
@@ -439,7 +444,16 @@ void DrawChar(byte c, int x, int y, WORD color, int scale, WORD* pixels, bool tr
     }
 }
 
+static int TextPixelWidth(const char* text, int scale) {
+    if (FT_Ready()) return FT_TextWidth(text, scale);
+    return (int)strlen(text) * g_charWidth * scale;
+}
+
 int RenderBtnText(int x, int y, const char* text, WORD color, int scale, WORD* pixels) {
+    if (FT_Ready()) {
+        FT_DrawText(text, x, y, color, scale, pixels, (int)g_width, (int)g_height);
+        return 0;
+    }
     int x_offset = x;
     for (int i = 0; text[i] != '\0'; i++) {
 		DrawChar((byte)text[i], x_offset, y, color, scale, pixels, true);
@@ -455,6 +469,7 @@ int RenderMenuButton(int x_right, int y_top, int w, int h, const MenuButton* but
 int RenderButton(int x_right, int y_top, int w, int h, const char* text) {
     // Lock surface once
 	int scale = 1;
+	FT_Prepare(text, scale);
     DWORD fb;
     if (LockSurfaceAlt(surfaceHandles[0], &fb) != 0) {
         LogError(L"render_button: LockSurfaceAlt failed", 0);
@@ -482,8 +497,7 @@ int RenderButton(int x_right, int y_top, int w, int h, const char* text) {
     DrawRect(x + 4, y + 4, w - 8, h - 8, COLOR_LIGHT_GRAY, pixels);
 
     // Center text
-    int text_len = strlen(text);
-    int text_width = text_len * g_charWidth * scale;
+    int text_width = TextPixelWidth(text, scale);
     int text_height = g_charHeight * scale;
     int text_x = x + (int)((w - text_width) / 2.0);
     int text_y = y + (int)((h - text_height) / 2.0);
@@ -505,6 +519,7 @@ error:
 int RenderButtonWithState(int x_right, int y_top, int w, int h, const char* text, bool state) {
     // Lock surface once
 	int scale = 1;
+	FT_Prepare(text, scale);
     DWORD fb;
     if (LockSurfaceAlt(surfaceHandles[0], &fb) != 0) {
         LogError(L"render_button: LockSurfaceAlt failed", 0);
@@ -532,8 +547,7 @@ int RenderButtonWithState(int x_right, int y_top, int w, int h, const char* text
     DrawRect(x + 4, y + 4, w - 8, h - 8, state ? COLOR_LIGHT_GRAY : COLOR_DARK_GRAY, pixels);
 
     // Center text
-    int text_len = strlen(text);
-    int text_width = text_len * g_charWidth * scale;
+    int text_width = TextPixelWidth(text, scale);
     int text_height = g_charHeight * scale;
     int text_x = x + (int)((w - text_width) / 2.0);
     int text_y = y + (int)((h - text_height) / 2.0);
@@ -614,6 +628,7 @@ void AdjustBoundaries(int x) {
 }
 
 int RenderStringWithScale(const byte* str, int scale) {
+    if (FT_Ready()) return FT_RenderConsole(str, scale);
     int origY = g_yPos;
     if (scale < 1) scale = 1;
 

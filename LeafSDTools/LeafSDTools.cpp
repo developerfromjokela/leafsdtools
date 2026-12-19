@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "FontText.h"
 #include "LeafSDTools.h"
 #include "Utils.h"
 #include "Flash.h"
@@ -167,6 +168,13 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 					PrintToScreen(1, "OK\n");
 				}
 				LogError(L"Start log", 0);
+				if (DEBUG_FONT) {
+					wchar_t* ftMsg = ascii_to_wchar(FT_Status());
+					if (ftMsg) {
+						LogError(ftMsg, 0);
+						delete[] ftMsg;
+					}
+				}
 			}
 
 			int prodResult = GetProdSection((CHAR*)model, (BYTE*)productId,(BYTE*)productId2, (BYTE*)serial, (BYTE*)pin, (BYTE*) immoKey, &immoEnabled);
@@ -272,8 +280,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPTSTR lpCmdLin
 		AdjustTextPosition(0, 0);
 		Sleep(100);
 	    wsprintf(errorMsg, L"Exception occurred: 0x%08X", GetExceptionCode());
-		PrintToScreen(4, "F   A   T   A   L       E   R   R\n\n\n");
-		PrintToScreen(1, wchar_to_ascii(errorMsg));
+		PrintToScreen(4, "FATAL ERROR\n\n");
+    	char* msg = wchar_to_ascii(errorMsg);
+    	PrintToScreen(1, "%s", msg ? msg : "");
+    	delete[] msg;
 		Sleep(100);
         LogError(errorMsg, GetExceptionCode());
     }
