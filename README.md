@@ -13,6 +13,7 @@ No hardware modifications are required.
 - [x] Read&Write Product INF
 - [x] Disable IMMO handshake / SECURE screen
 - [x] Undo a factory reset: restore the vehicle configuration, NissanConnect included (QY8XXX)
+- [x] Experimental flashing of AudioMicon (Audio CPU)
 
 ## Using the program
 You'll need a full-size SD card (or micro-SD with an adapter), with at least ~10 GB for versions~ **(starting from version 110, 1GB is enough)** of capacity.
