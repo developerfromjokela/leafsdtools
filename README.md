@@ -23,6 +23,8 @@ Download latest disk image release of LEAF SD tools and write it to the SD with 
 - DD (`dd if=./LeafSDTools-100-beta.img of=/dev/<device> bs=8M status=progress`)
 - Win32DiskImager
 
+**[Check user reports of compatible SD cards](https://github.com/developerfromjokela/leafsdtools/wiki/SD-Card-Compatibility-table)**
+
 ## Launching
 Launching the program happens from diagnostic menu of Head Unit.
 Have your SD card flashed with latest disk image available in releases.
