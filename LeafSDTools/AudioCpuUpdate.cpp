@@ -1,7 +1,7 @@
 //  Link: COM port "SCI1:", 38400 baud, 8N1, no flow control.
 //  TX: 10 02 LEN-DATA[LEN] 10 03 XOR
 //                XOR = xor of LEN, DATA bytes, 0x10, 0x03.  (no DLE stuffing on TX)
-//  RX: 10 02 LEN-DATA 10 03 CS   (0x10 inside data is sent as 10 10, CS is read but not verified).  The device first answers
+//  RX: 10 02 LEN-DATA 10 03 CS   (0x10 inside data is sent as 10 10, CS is verified).  The device first answers
 //                frame with "10 06" (ACK) which is skipped; after a complete
 //                response frame, send "10 06" back.
 //  DATA: 0D <cmd> [args]      (response: 0D <cmd+1> b1 b2)
@@ -83,6 +83,8 @@ const BYTE CMD_STARTUP_REQ  = 4;
 const BYTE CMD_TRANSFER_REQ = 6;
 const BYTE CMD_COMPLETE_REQ = 8;
 
+const int AUDUPD_OK_UNSURE  = 6; 
+
 const DWORD ADDR_START      = 0x1000;
 const DWORD ADDR_SKIP_FROM  = 0x5000;
 const DWORD ADDR_SKIP_TO    = 0x9000;
@@ -151,6 +153,12 @@ HANDLE OpenPort()
         return INVALID_HANDLE_VALUE;
     }
 
+    // Short read steps, so that WaitFrame() can time every byte
+    to.ReadIntervalTimeout        = 0;
+    to.ReadTotalTimeoutMultiplier = 0;
+    to.ReadTotalTimeoutConstant   = 10;
+    SetCommTimeouts(h, &to);
+
     PurgeComm(h, PURGE_RXCLEAR);
     return h;
 }
@@ -186,45 +194,94 @@ bool SendFrame(HANDLE h, const BYTE* data, int len)
     return WriteAll(h, f, n);
 }
 
-// Receive one response frame.  Returns number of DATA bytes copied to out
-int ReceiveFrame(HANDLE h, BYTE* out, int outMax)
-{
-    COMMTIMEOUTS to;
-    memset(&to, 0, sizeof(to));
-    to.ReadIntervalTimeout        = 5000;
-    to.ReadTotalTimeoutMultiplier = 5000;
-    to.ReadTotalTimeoutConstant   = 5000;
-    SetCommTimeouts(h, &to);
+// ---- Reliable link to the boot loader ---------------------------------------
+// Behaviour of boot loader 0130 (from its disassembly):
+//  * If it does not see our ACK (10 06), it repeats its PREVIOUS response after
+//    75 ticks (~300 ms), a limited number of times.
+//  * A frame which arrives while it still waits for that ACK is answered with
+//    10 06 and then THROWN AWAY. Taking the repeated response for the answer to
+//    the new frame leaves one 16-byte line unprogrammed (FF), without any error.
+//  * A line which is already programmed must not be sent again: it returns
+//    error 3 and then stays silent until power is removed.
+// So on 0130 a line is sent again only when it was dropped.
+//  * Boot loader 0131 drops frames in the same way, but accepts a repeated line.
+//    There every line whose response is not certain is simply sent again.
+// A response is certain if it comes sooner after the START of the previous line
+// than the repeat period: a repeat cannot arrive that early.
+const DWORD REPEAT_MS = 299;    // 75 ticks of 3.98 ms, if it cannot be measured
+const DWORD QUIET_MS  = 700;    // > 2 repeat periods of the boot loader
+const int   MAX_TRIES = 12;
 
-    BYTE buf[256];
-    int  n = 0, state = 0;
-    BYTE c;
+static DWORD g_stale, g_resent, g_badCs;    // totals, logged at the end
+static bool  g_ack;             // boot loader acknowledged our frame
+static bool  g_stall;           // the head unit itself paused during this exchange
+static bool  g_dirty;           // our ACK may be late: wait for silence before sending
+static DWORD g_first, g_end;    // start and end time of the last response
+static bool  g_holdAck;         // do not ACK the next response (to measure g_period)
+static bool  g_canRepeat;       // boot loader accepts a line twice (0131 and later)
+static bool  g_settled;         // line was silent before sending, nothing can be stale
+static bool  g_unsure;          // last line was accepted, but may have been dropped
+static DWORD g_period = REPEAT_MS;  // measured repeat period
+static DWORD g_lineStart;       // start time of the previous line
+static DWORD g_early;           // bytes received in the first 100 ms (a bare ACK is 2)
+
+// Waits up to 'ms' for one valid response frame, which is acknowledged.
+// t0 = time the request was sent. Returns the number of DATA bytes, 0 = silence.
+int WaitFrame(HANDLE h, BYTE* out, int outMax, DWORD t0, DWORD ms)
+{
+    BYTE  buf[256];
+    BYTE  c = 0, x = 0;
+    int   n = 0, state = 0;
+    DWORD start = GetTickCount();
 
     for (;;) {
-        if (!ReadByte(h, &c)) return 0;
+        DWORD before = GetTickCount();
+        if (before - start >= ms) return 0;
+        bool got = ReadByte(h, &c);
+        DWORD now = GetTickCount();
+        if (now - before > 60) g_stall = true;      // a read step takes 10 ms
+        if (!got) continue;
+        if (now - t0 < 100) g_early++;
 
         switch (state) {
         case 0: // wait DLE
             if (c == DLE) state = 1;
             break;
-        case 1:  // DLE seen
-            if (c == STX)                 { state = 2; n = 0; }
-            else if (c == ACK || c == NAK) state = 0;   // device ACK of our frame
+        case 1: // DLE seen
+            if (c == STX) { state = 2; n = 0; x = 0; g_first = now; }
+            else if (c != DLE) {
+                if (c == ACK) g_ack = true;         // device ACK of our frame
+                state = 0;
+            }
             break;
         case 2: // payload (first byte = LEN)
+            x ^= c;
             if (c == DLE) state = 3;
             else if (n < (int)sizeof(buf)) buf[n++] = c;
             break;
         case 3: // DLE inside payload
+            x ^= c;
             if (c == DLE) { if (n < (int)sizeof(buf)) buf[n++] = DLE; state = 2; }
             else if (c == ETX) state = 4;
+            else if (c == STX) { state = 2; n = 0; x = 0; }
+            else state = 0;
             break;
-        case 4: // checksum byte?
+        case 4: // checksum byte
         {
-            static const BYTE ack[2] = { DLE, ACK };
-            WriteAll(h, ack, 2);
             int cnt = n - 1; // strip LEN byte
-            if (cnt <= 0) return 0;
+            if (c != x || cnt <= 0 || buf[0] != cnt) {
+                static const BYTE nak[2] = { DLE, NAK };
+                g_badCs++;
+                WriteAll(h, nak, 2);                // the response is repeated at once
+                state = 0;
+                break;
+            }
+            // Sent twice, so that losing one of them does no harm
+            static const BYTE ack[4] = { DLE, ACK, DLE, ACK };
+            if (!g_holdAck) WriteAll(h, ack, 4);
+            g_holdAck = false;
+            g_end = GetTickCount();
+            if (g_end - before > 60) g_dirty = true;
             if (cnt > outMax) cnt = outMax;
             memcpy(out, buf + 1, cnt);
             return cnt;
@@ -233,32 +290,100 @@ int ReceiveFrame(HANDLE h, BYTE* out, int outMax)
     }
 }
 
+// Acknowledge everything that is still coming in, until the line is silent
+void Quiet(HANDLE h)
+{
+    BYTE rx[64];
+    for (int i = 0; i < 8; i++)
+        if (WaitFrame(h, rx, sizeof(rx), GetTickCount(), QUIET_MS) <= 0) break;
+}
+
 // Sends DATA (already starting with 0x0D, cmd) and receives the answer.
 // resp[0..4] = response with the leading 0x0D header stripped
 // (ex. resp[0]=cmd+1, resp[1], resp[2] = status bytes).
-bool Xfer(HANDLE h, const BYTE* data, int len, BYTE resp[5])
+// record = firmware line: a stale response has the same code as the right one
+// there, so the two are told apart by timing.
+bool Xfer(HANDLE h, const BYTE* data, int len, BYTE resp[5], DWORD ms, int tries, bool record)
 {
     BYTE rx[64];
-    memset(resp, 0, 5);
-    memset(rx, 0, sizeof(rx));
+    const BYTE want = (BYTE)(data[1] + 1);
+    int i;
 
-    SendFrame(h, data, len);
-    int n = ReceiveFrame(h, rx, sizeof(rx));
-    if (n <= 0) return false;
+    g_settled = false;
+    for (int t = 0; t < tries; t++) {
+        memset(resp, 0, 5);
+        if (t) g_resent++;
+        if (record && !g_settled && (g_dirty || GetTickCount() - g_lineStart > 100)) {
+            Quiet(h);           // we were slow: start from a known state
+            g_settled = true;
+        }
+        g_dirty = g_ack = g_stall = g_unsure = false;
+        g_early = 0;
 
-    for (int i = 0; i < 5; i++)
-        resp[i] = (i + 1 < n) ? rx[i + 1] : 0;
-    return true;
+        DWORD prev = g_end, prevStart = g_lineStart, t0 = GetTickCount();
+        if (record) g_lineStart = t0;
+        if (!SendFrame(h, data, len)) return false;
+        if (GetTickCount() - t0 > 100) g_stall = true;
+
+        for (;;) {
+            memset(rx, 0, sizeof(rx));
+            int n = WaitFrame(h, rx, sizeof(rx), t0, ms);
+            // Nothing at all: send again. This is right even if the frame was
+            // ACKed: a dropped frame is ACKed too, while the response to a
+            // written line would have been repeated within 'ms'.
+            if (n <= 0) {
+                if (record) { Quiet(h); g_settled = true; }
+                break;
+            }
+
+            bool stale = rx[0] != HDR || rx[1] != want;
+            if (record && !stale) {
+                bool certain = g_settled || g_end - prevStart < g_period - 30;
+                if (certain) {
+                    if (g_stall || g_first - t0 > 100) g_dirty = true;
+                } else if (g_canRepeat) {
+                    stale = true;       // harmless if the line was written after all
+                } else if (g_end - t0 < (DWORD)(len + 6) * 10 / 39) {
+                    // Came before our line could even leave the wire (38400 baud):
+                    // repeat of the previous response, the right one may still come
+                    g_stale++;
+                    g_ack = false;
+                    g_early = 0;
+                    continue;
+                } else {
+                    DWORD late = g_first - t0, since = g_first - prev;
+                    if (!g_stall && g_early <= 3 && late > 100 &&
+                        since + 19 >= g_period && since <= g_period + 16) {
+                        stale = true;   // repeat period: our line was thrown away
+                    } else {
+                        g_dirty = true; // probably right, but after a pause
+                        g_unsure = true;
+                    }
+                }
+            }
+            if (stale) {
+                g_stale++;
+                Quiet(h);
+                g_settled = true;
+                break;
+            }
+
+            for (i = 0; i < 5; i++)
+                resp[i] = (i + 1 < n) ? rx[i + 1] : 0;
+            return true;
+        }
+    }
+    return false;
 }
 
-bool SimpleCmd(HANDLE h, BYTE cmd, BYTE resp[5])
+bool SimpleCmd(HANDLE h, BYTE cmd, BYTE resp[5], DWORD ms, int tries)
 {
     BYTE d[3];
     int  n = 0;
     d[n++] = HDR;
     d[n++] = cmd;
     if (cmd == CMD_STARTUP_REQ) d[n++] = 0x01;    // 0D 04 01
-    return Xfer(h, d, n, resp);
+    return Xfer(h, d, n, resp, ms, tries, false);
 }
 
 inline bool RespOk(const BYTE r[5], BYTE code)
@@ -293,7 +418,19 @@ bool SendRecord(HANDLE h, const char* rec, int recLen, BYTE resp[5])
     d[0] = HDR;
     d[1] = CMD_TRANSFER_REQ;
     memcpy(d + 2, rec, recLen);
-    return Xfer(h, d, 2 + recLen, resp);
+    return Xfer(h, d, 2 + recLen, resp, 1500, MAX_TRIES, true);
+}
+
+// The boot loader answers BOOT_REQ only once until it is reset. The version is
+// remembered for an update that follows "READ BL VER.".
+static bool g_verKnown = false;
+static BYTE g_ver[2];
+
+static void RememberVersion(const BYTE* v)
+{
+    g_ver[0] = v[0];
+    g_ver[1] = v[1];
+    g_verKnown = true;
 }
 
 int AudioCpuQueryBLVersion(BYTE* version) {
@@ -305,19 +442,21 @@ int AudioCpuQueryBLVersion(BYTE* version) {
     if (h == INVALID_HANDLE_VALUE)
         return AUDUPD_BL_VER_ERR_SERIAL;
 
-    if (!SimpleCmd(h, CMD_BOOT_REQ, resp) || resp[0] != 1) {
+    if (!SimpleCmd(h, CMD_BOOT_REQ, resp, 6000, 1) || resp[0] != 1) {
         CloseHandle(h);
         return AUDUPD_BL_VER_ERR_QUERY;
     }
     CloseHandle(h);
     memcpy(version, resp + 1, 2);
+    RememberVersion(version);
     return AUDUPD_BL_VER_OK;
 }
 
-int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader)
+static int DoAudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader)
 {
     if (!image) return AUDUPD_FAILED;
 
+    unsigned unsure = 0;
     BYTE  resp[5];
     BYTE* bootImg = NULL;
 
@@ -325,12 +464,25 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
     if (h == INVALID_HANDLE_VALUE)
         return AUDUPD_FAILED;
 
-    if (!SimpleCmd(h, CMD_BOOT_REQ, resp) || resp[0] != 1) {
-        CloseHandle(h);
-        Log("CMD_BOOT_REQ error\r\n");
-        return AUDUPD_FAILED;
+    g_stale = g_resent = g_badCs = 0;
+    g_dirty = false;
+
+    // Only the first BOOT_REQ is answered. After "READ BL VER." or an interrupted
+    // update the boot loader already waits for STARTUP_REQ and there is no answer.
+    if (SimpleCmd(h, CMD_BOOT_REQ, resp, 6000, 1) && resp[0] == 1) {
+        RememberVersion(resp + 1);
+        Log("BLDR %02X%02X\r\n", resp[1], resp[2]);
+    } else {
+        if (onlyBootloader && !g_verKnown) {
+            CloseHandle(h);
+            Log("CMD_BOOT_REQ error\r\n");
+            return AUDUPD_FAILED;
+        }
+        Log("No answer to CMD_BOOT_REQ, trying CMD_STARTUP_REQ (up to 2 min)\r\n");
+        PurgeComm(h, PURGE_RXCLEAR);
     }
-    Log("BLDR %02X%02X\r\n", resp[1], resp[2]);
+    // Unknown version: treat it like 0130
+    g_canRepeat = g_verKnown && (g_ver[0] > 0x01 || (g_ver[0] == 0x01 && g_ver[1] >= 0x31));
 
     Image img = { image, imageSize };
 
@@ -359,7 +511,14 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
         Log("Updating boot loader first...\r\n");
     }
 
-    if (!SimpleCmd(h, CMD_STARTUP_REQ, resp) || !RespOk(resp, 5)) {
+    // The ACK of this response is held back once, to measure after what time this
+    // boot loader repeats a response.
+    Quiet(h);
+    g_period  = REPEAT_MS;
+    g_holdAck = true;
+    bool started = SimpleCmd(h, CMD_STARTUP_REQ, resp, 60000, 2);
+    g_holdAck = false;
+    if (!started || !RespOk(resp, 5)) {
         CloseHandle(h);
         Log("CMD_STARTUP_REQ error\r\n");
         free(bootImg);
@@ -367,8 +526,19 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
     }
 
     if (img.size > ADDR_START) {
-        const int repeats = onlyBootloader ? 1 : 2; // normal mode is sent twice
+        // Every line is sent once: boot loader 0130 programs it right away and
+        // answers error 3 when the same line comes again.
         DWORD addr = ADDR_START;
+        BYTE  rx[64];
+        DWORD end = g_end;
+        g_stall = false;
+        if (WaitFrame(h, rx, sizeof(rx), end, QUIET_MS) > 0) {
+            DWORD period = g_first - end;
+            if (!g_stall && period >= 250 && period <= 400) g_period = period;
+        }
+        Log("Repeat period %u ms\r\n", static_cast<unsigned>(g_period));
+        Quiet(h);
+        g_dirty = true;
 
         for (;;) {
             if (addr == ADDR_SKIP_FROM) addr = ADDR_SKIP_TO;
@@ -376,11 +546,23 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
             char rec[64];
             int  recLen = BuildRecord(img, addr, rec);
 
-            for (int r = 0; r < repeats; r++) {
-                if (!SendRecord(h, rec, recLen, resp) || !RespOk(resp, 7)) {
+            if (!SendRecord(h, rec, recLen, resp) || !RespOk(resp, 7)) {
+                CloseHandle(h);
+                Log("CMD_TRANSFER_REQ error R(%02X %02X %02X) @%05X\r\n",
+                    resp[0], resp[1], resp[2], static_cast<unsigned>(addr));
+                free(bootImg);
+                return AUDUPD_FAILED;
+            }
+
+            if (g_unsure) {
+                unsure++;
+                Log("\r\nLine %05X may be missing\r\n", static_cast<unsigned>(addr));
+                // This part goes to a boot loader bank. Without COMPLETE_REQ it
+                // is not marked valid, and the present boot loader stays in use.
+                if (addr < ADDR_SKIP_FROM) {
                     CloseHandle(h);
-                    Log("CMD_TRANSFER_REQ error R(%02X %02X %02X)\r\n",
-                        resp[0], resp[1], resp[2]);
+                    Log("Boot loader copy is not certain, stopped.\r\n"
+                        "Power cycle the HU and run the update again.\r\n");
                     free(bootImg);
                     return AUDUPD_FAILED;
                 }
@@ -395,7 +577,8 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
     }
 
     Log("\r\nFW transfer complete.\r\nFinalizing...\r\n");
-    if (!SimpleCmd(h, CMD_COMPLETE_REQ, resp) || !RespOk(resp, 9)) {
+    Quiet(h);
+    if (!SimpleCmd(h, CMD_COMPLETE_REQ, resp, 30000, 3) || !RespOk(resp, 9)) {
         CloseHandle(h);
         Log("CMD_COMPLETE_REQ error\r\n");
         free(bootImg);
@@ -403,9 +586,22 @@ int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader
     }
 
     CloseHandle(h);
+    Log("Stale responses %u, lines resent %u, bad checksums %u\r\n",
+        static_cast<unsigned>(g_stale), static_cast<unsigned>(g_resent), static_cast<unsigned>(g_badCs));
 
     free(bootImg);
+    if (unsure) return AUDUPD_OK_UNSURE;
     return onlyBootloader ? AUDUPD_BOOTLOADER_UPDATED : AUDUPD_OK;
+}
+
+int AudioCpuUpdate(const BYTE* image, DWORD imageSize, const bool onlyBootloader)
+{
+    // Pauses of our own thread make stale responses harder to recognize
+    int prio = GetThreadPriority(GetCurrentThread());
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+    int rc = DoAudioCpuUpdate(image, imageSize, onlyBootloader);
+    SetThreadPriority(GetCurrentThread(), prio);
+    return rc;
 }
 
 
@@ -464,6 +660,10 @@ static void StartAudioMiconUpdate(const bool onlyBootloader) {
             break;
         case AUDUPD_OK:
             Log("Audio CPU FW Update success!\r\n");
+            break;
+        case AUDUPD_OK_UNSURE:
+            Log("Audio CPU FW written, but the lines listed above may be missing.\r\n"
+                "Run the update again, or read the chip back and compare.\r\n");
             break;
         default:
             Log("Update result unknown: %d\r\n", updateResult);
