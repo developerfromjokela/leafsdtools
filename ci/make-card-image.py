@@ -4,6 +4,7 @@ import hashlib
 import mmap
 import struct
 import sys
+import shutil
 
 PREAMBLE = 0x200
 ARM_OFFSET = 0x14600000
@@ -25,6 +26,7 @@ def u32(data, offset):
 
 
 def align(value, boundary):
+    print(" >> align,",boundary)
     return (value + boundary - 1) & ~(boundary - 1)
 
 
@@ -37,6 +39,7 @@ def checksum(data, length):
 
 
 def parse_pe(exe):
+    print("[i] parse_pe")
     pe = u32(exe, 0x3C)
     if exe[pe:pe + 4] != b"PE\0\0":
         raise ValueError("input is not a PE image")
@@ -102,16 +105,29 @@ def parse_pe(exe):
                 symbols.append(("name", exe[hint + 2:end].decode("ascii")))
             imports.append((dll, symbols))
     return (sections, entry, vbase, module_size, import_rva, import_size,
-            imports, resource_dir)
+        imports, resource_dir)
+
+
+def read_cstr(img, offset):
+    result = b""
+    while True:
+        chunk = bytes(img[offset:offset + 64])
+        if not chunk:
+            raise ValueError("unterminated string in ROM")
+        end = chunk.find(b"\0")
+        if end >= 0:
+            return result + chunk[:end]
+        result += chunk
+        offset += len(chunk)
 
 
 def rom_modules(img, toc, count):
+    print("rom_modules")
     modules = {}
     for index in range(count):
         entry = toc + index * 0x20
         name_offset = u32(img, entry + 0x10) - PHYSFIRST
-        end = bytes(img).index(b"\0", name_offset)
-        name = bytes(img[name_offset:end]).decode("latin1").lower()
+        name = read_cstr(img, name_offset).decode("latin1").lower()
         e32 = u32(img, entry + 0x14) - PHYSFIRST
         o32 = u32(img, entry + 0x18) - PHYSFIRST
         sections = [struct.unpack_from("<6I", img, o32 + i * 0x18)
@@ -130,6 +146,7 @@ def rom_rva(img, sections, rva):
 
 
 def check_imports(img, modules, imports):
+    print("[i] check_imports")
     missing = []
     for dll, names in imports:
         dll = dll if dll.endswith(".dll") else dll + ".dll"
@@ -156,32 +173,35 @@ def check_imports(img, modules, imports):
             raise ValueError("compressed export table in " + dll)
         base, functions, named, funcs_rva, names_rva, ords_rva = \
             struct.unpack_from("<6I", img, exports + 16)
-        exported_names = set()
-        for index in range(named):
+        # Only look for the names we import, and stop once all are found.
+        unresolved = {symbol for kind, symbol in names if kind == "name"}
+        if unresolved and named:
             name_table = rom_rva(img, sections, names_rva)
-            if name_table is None:
-                continue
-            name_rva = u32(img, name_table + index * 4)
-            name_offset = rom_rva(img, sections, name_rva)
-            if name_offset is None:
-                continue
-            end = bytes(img).index(b"\0", name_offset)
-            exported_names.add(bytes(img[name_offset:end]).decode("ascii"))
+            if name_table is not None:
+                for name_rva in struct.unpack_from("<%dI" % named, img,
+                        name_table):
+                    name_offset = rom_rva(img, sections, name_rva)
+                    if name_offset is None:
+                        continue
+                    unresolved.discard(
+                        read_cstr(img, name_offset).decode("ascii"))
+                    if not unresolved:
+                        break
         function_table = rom_rva(img, sections, funcs_rva)
-        exported_ordinals = set()
-        if function_table is not None:
-            exported_ordinals = {base + i for i in range(functions)
-                                 if u32(img, function_table + i * 4)}
         for kind, symbol in names:
-            if kind == "name" and symbol not in exported_names:
-                missing.append(dll + "!" + symbol)
-            elif kind == "ordinal" and symbol not in exported_ordinals:
+            if kind == "name":
+                if symbol in unresolved:
+                    missing.append(dll + "!" + symbol)
+            elif (function_table is None
+                  or not 0 <= symbol - base < functions
+                  or not u32(img, function_table + (symbol - base) * 4)):
                 missing.append(dll + "!ordinal-%d" % symbol)
     if missing:
         raise ValueError("missing ROM imports: " + ", ".join(missing))
 
 
 def patch_slot(slot, exe):
+    print("[i] patch_slot")
     if len(slot) != ARM_SLOT_SIZE:
         raise ValueError("ARM slot must be exactly 0x3c00000 bytes")
     img = memoryview(slot)[PREAMBLE:]
@@ -387,8 +407,8 @@ def patch_sh4_slot(slot, exe):
         data_offset = section["offset"] if section["offset"] is not None else new_length
         flags = section["flags"] & ~0x00F00000
         struct.pack_into("<IIIIII", img, o32 + index * 0x18,
-                         section["vsize"], section["rva"], section["psize"],
-                         PHYSFIRST + data_offset, vbase + section["rva"], flags)
+            section["vsize"], section["rva"], section["psize"],
+            PHYSFIRST + data_offset, vbase + section["rva"], flags)
     e32_data = bytearray(0x74)
     struct.pack_into("<HHII", e32_data, 0, len(sections), 0x010F, entry, vbase)
     struct.pack_into("<HH", e32_data, 0x0C, 5, 0)
@@ -413,28 +433,17 @@ def patch_sh4_slot(slot, exe):
 
 
 def write_patched_image(base_path, output_path, patches):
+    print("[i] write_patched_image")
+    shutil.copy(base_path, output_path)
     patches.sort(key=lambda item: item[0])
-    with open(base_path, "rb") as source, open(output_path, "wb") as output:
+    with open(output_path, "r+b") as output:
         position = 0
         for offset, data in patches:
             if offset < position:
                 raise ValueError("image replacement ranges overlap")
-            source.seek(position)
-            remaining = offset - position
-            while remaining:
-                block = source.read(min(1024 * 1024, remaining))
-                if not block:
-                    raise ValueError("base image ended before replacement slot")
-                output.write(block)
-                remaining -= len(block)
+            output.seek(offset)
             output.write(data)
             position = offset + len(data)
-        source.seek(position)
-        while True:
-            block = source.read(1024 * 1024)
-            if not block:
-                break
-            output.write(block)
 
 
 def main():
