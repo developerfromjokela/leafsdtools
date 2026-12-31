@@ -15,6 +15,19 @@ No hardware modifications are required.
 - [x] Undo a factory reset: restore the vehicle configuration, NissanConnect included (QY8XXX)
 - [x] Experimental flashing of AudioMicon (Audio CPU)
 
+### What ALL OS covers on QY8602NC
+
+In an offline emulator test with LeafSDTools 116-beta and firmware
+`G218ENNI.120`, **ALL OS** covered 506 of the 512 blocks in the 64 MiB image.
+The first and last three blocks (384 KiB at each end) came from the intact
+backing image.
+
+After a controlled interruption left one 128 KiB block erased, the update
+environment still worked. A retry with the same backup restored the missing
+block. The entire image matched before leaving update mode, including the
+768 KiB inherited from the backing image. This test leaves damage to those
+regions, sudden power loss and recovery on physical hardware unverified.
+
 ## Using the program
 You'll need a full-size SD card (or micro-SD with an adapter), with at least ~10 GB for versions~ **(starting from version 110, 1GB is enough)** of capacity.
 Download latest disk image release of LEAF SD tools and write it to the SD with tools like:
